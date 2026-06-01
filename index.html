@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>閃電麥坤：極速挑戰</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #1a1a1a; color: #fff; font-family: 'Courier New', Courier, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        #game-container { position: relative; border: 5px solid #ff0000; box-shadow: 0 0 30px rgba(255, 0, 0, 0.4); }
+        canvas { background: #333; display: block; }
+        #ui { position: absolute; top: 10px; left: 10px; pointer-events: none; text-shadow: 2px 2px #000; font-size: 16px; color: #f1c40f; }
+        #menu, #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; text-align: center; }
+        .hidden { display: none !important; }
+        h1 { color: #ff0000; font-size: 40px; margin-bottom: 10px; }
+        button { padding: 15px 40px; font-size: 22px; cursor: pointer; background: #f1c40f; color: #000; border: none; font-weight: bold; border-radius: 50px; margin-top: 20px; box-shadow: 0 4px #d4ac0d; }
+        button:active { transform: translateY(4px); box-shadow: none; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
+        <div id="ui">
+            LV: <span id="level-val">1</span> | 
+            SCORE: <span id="score-val">0</span> | 
+            TIME: <span id="time-val">0</span>s
+        </div>
+
+        <div id="menu">
+            <h1>Ka-Chow!</h1>
+            <p>使用 ⬅️ ➡️ 鍵 操控麥坤</p>
+            <button id="start-btn">開始比賽</button>
+        </div>
+
+        <div id="overlay" class="hidden">
+            <h2 id="status-text">GAME OVER</h2>
+            <p id="final-stats"></p>
+            <button id="next-btn">前進下一關</button>
+            <button id="restart-btn">返回選單</button>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let state = { active: false, level: 1, score: 0, time: 0, startTime: 0, speed: 6, roadOffset: 0 };
+    let player = { x: 200, y: 500 };
+    let objects = []; // 包含敵車與三角錐
+    let keys = {};
+
+    document.getElementById('start-btn').onclick = startGame;
+    document.getElementById('next-btn').onclick = nextLevel;
+    document.getElementById('restart-btn').onclick = () => location.reload();
+    window.onkeydown = e => keys[e.code] = true;
+    window.onkeyup = e => keys[e.code] = false;
+
+    function startGame() {
+        document.getElementById('menu').classList.add('hidden');
+        initLevel();
+    }
+
+    function initLevel() {
+        state.active = true;
+        state.startTime = Date.now();
+        state.speed = 6 + (state.level * 1.5);
+        objects = [];
+        player.x = 200;
+        document.getElementById('overlay').classList.add('hidden');
+        requestAnimationFrame(gameLoop);
+    }
+
+    function gameLoop() {
+        if (!state.active) return;
+        ctx.clearRect(0,0,400,600);
+        drawBackground();
+
+        // 玩家控制
+        if (keys['ArrowLeft'] && player.x > 75) player.x -= 8;
+        if (keys['ArrowRight'] && player.x < 325) player.x += 8;
+        
+        drawMcQueen(player.x, player.y);
+
+        // 生成障礙物 (車子或三角錐)
+        if (Math.random() < 0.02 + (state.level * 0.005)) {
+            if (objects.length === 0 || objects[objects.length-1].y > 180) {
+                const type = Math.random() > 0.3 ? 'car' : 'cone';
+                objects.push({ 
+                    x: [75, 175, 275][Math.floor(Math.random()*3)], 
+                    y: -100, 
+                    type: type,
+                    color: `hsl(${Math.random()*360}, 60%, 50%)`
+                });
+            }
+        }
+
+        // 更新與繪製障礙物
+        objects.forEach((obj, i) => {
+            obj.y += state.speed;
+            if (obj.type === 'car') {
+                drawEnemyCar(obj.x, obj.y, obj.color);
+                if (check
